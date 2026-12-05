@@ -1,0 +1,604 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<script>try{if(localStorage.getItem('svitlo.theme')==='dark')document.documentElement.setAttribute('data-theme','dark');}catch(e){}</script>
+<title>Свет 1.1</title>
+<style>
+  :root { color-scheme: light; --bg:#f2f3f5; --fg:#1c1c1e; --muted:#5c5c61; --card:#fff; --shadow:rgba(0,0,0,.10); --btn:#fff; --btn-active:#e5e5ea;
+    --track:#ddd; --now:#1c1c1e; --border:#c7c7cc; --legend:#3a3a3c; --foot:#6b6b70; --warn:#b3261e; --banner-bg:#fff3cd; --inv-bg:#1c1c1e; --inv-fg:#fff; }
+  :root[data-theme="dark"] { color-scheme: dark; --bg:#121214; --fg:#f2f2f4; --muted:#a3a3ab; --card:#1e1e22; --shadow:rgba(0,0,0,.55); --btn:#2a2a2f; --btn-active:#3a3a40;
+    --track:#3a3a40; --now:#fff; --border:#4a4a52; --legend:#d0d0d6; --foot:#8e8e96; --warn:#ff8a80; --banner-bg:#3b3200; --inv-bg:#f2f2f4; --inv-fg:#1c1c1e; }
+
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; background: var(--bg); color: var(--fg); overscroll-behavior-y: contain;
+    font-family: -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; font-size: 20px; }
+  #app { max-width: 560px; margin: 0 auto; padding: max(14px, env(safe-area-inset-top)) 14px 40px; }
+
+  .ptr { position: fixed; left: 0; right: 0; top: 0; height: 56px; opacity: 0; visibility: hidden; display: flex; align-items: center; justify-content: center;
+    font-size: 17px; font-weight: 600; color: var(--muted); transform: translateY(-56px); pointer-events: none; z-index: 10; }
+
+  header { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+  .h-title { font-size: 24px; font-weight: 800; }
+  .h-sub { font-size: 15px; color: var(--muted); margin-top: 2px; }
+  .h-sub.warn { color: var(--warn); font-weight: 600; }
+  .h-actions { display: flex; gap: 10px; flex: none; }
+  .rbtn { width: 52px; height: 52px; border-radius: 50%; border: 0; background: var(--btn); font-size: 26px; padding: 0;
+    box-shadow: 0 1px 4px var(--shadow); color: var(--fg); }
+  .rbtn:active { background: var(--btn-active); }
+  #btnRefresh.spin { animation: spin .9s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .banner { background: var(--banner-bg); border: 2px solid #f0b400; border-radius: 16px; padding: 14px 16px; margin-bottom: 12px;
+    font-size: 18px; line-height: 1.35; white-space: pre-line; }
+  .banner b { display: block; margin-bottom: 4px; font-size: 19px; }
+  .banner button { margin-top: 10px; font-size: 18px; padding: 10px 22px; border-radius: 12px; border: 0; background: #f0b400; color: #1c1c1e; font-weight: 700; }
+
+  .hero { border-radius: 24px; padding: 22px 20px; margin-bottom: 12px; color: #fff; text-align: center;
+    box-shadow: 0 2px 8px rgba(0,0,0,.15); }
+  .hero.on { background: #2e7d32; }
+  .hero.off { background: #c62828; }
+  .hero.maybe { background: #f9a825; color: #1c1c1e; }
+  .hero.idle { background: var(--card); color: var(--fg); }
+  .hero-icon { font-size: 54px; line-height: 1; }
+  .hero-main { font-size: 40px; font-weight: 900; margin: 8px 0 6px; line-height: 1.1; letter-spacing: .3px; }
+  .hero-line { font-size: 26px; font-weight: 700; line-height: 1.25; }
+  .hero-sub { font-size: 20px; margin-top: 8px; opacity: .95; }
+  .hero-hint { font-size: 16px; margin-top: 12px; padding: 8px 12px; border-radius: 12px; background: rgba(255,255,255,.22); line-height: 1.3; }
+  .hero button { margin-top: 14px; font-size: 20px; padding: 12px 26px; border-radius: 14px; border: 0; background: var(--inv-bg); color: var(--inv-fg); font-weight: 700; }
+
+  .card { background: var(--card); border-radius: 20px; padding: 16px 18px; margin-bottom: 12px; box-shadow: 0 1px 4px var(--shadow); }
+  .card .k { font-size: 16px; color: var(--muted); }
+  .card .v { font-size: 26px; font-weight: 800; margin-top: 4px; line-height: 1.25; }
+
+  .day-title { font-size: 24px; font-weight: 800; margin: 20px 4px 8px; }
+  .strip { position: relative; display: flex; height: 22px; border-radius: 11px; overflow: hidden; margin: 0 2px 10px; background: var(--track); }
+  .strip i { flex: 1; }
+  .strip i.on { background: #66bb6a; } .strip i.maybe { background: #ffca28; } .strip i.off { background: #e53935; }
+  .strip .now { position: absolute; top: -3px; bottom: -3px; width: 4px; margin-left: -2px; background: var(--now); border-radius: 2px; }
+
+  .row { display: flex; align-items: center; gap: 10px; background: var(--card); border-radius: 16px; padding: 14px 14px; margin-bottom: 8px;
+    border-left: 10px solid #ccc; box-shadow: 0 1px 3px var(--shadow); }
+  .row.on { border-left-color: #2e7d32; } .row.maybe { border-left-color: #f9a825; } .row.off { border-left-color: #c62828; }
+  .row.past { opacity: .45; }
+  .row .t { font-size: 22px; font-weight: 800; white-space: nowrap; }
+  .row .l { flex: 1; min-width: 0; font-size: 18px; line-height: 1.2; }
+  .row .d { font-size: 15px; color: var(--muted); margin-top: 3px; }
+
+  .legend { display: flex; flex-wrap: wrap; gap: 8px 18px; margin: 20px 4px 4px; font-size: 16px; color: var(--legend); }
+  .legend span::before { content: ""; display: inline-block; width: 14px; height: 14px; border-radius: 4px; margin-right: 7px; vertical-align: -1px; }
+  .legend .on::before { background: #2e7d32; } .legend .maybe::before { background: #f9a825; } .legend .off::before { background: #c62828; }
+
+  .settings { margin: 18px 4px 0; font-size: 17px; }
+  .settings label { display: flex; align-items: center; gap: 12px; }
+  .settings input { width: 26px; height: 26px; flex: none; accent-color: #2e7d32; }
+  .tools { margin-top: 14px; font-size: 15px; color: var(--muted); line-height: 1.4; }
+  .tools button { font-size: 15px; padding: 8px 14px; border-radius: 10px; border: 1px solid var(--border); background: var(--card); color: var(--fg); margin: 0 8px 8px 0; }
+  footer { margin: 18px 4px 0; font-size: 14px; color: var(--foot); line-height: 1.4; }
+  footer .lang { margin-top: 8px; }
+  footer .lang button { font-size: 15px; padding: 6px 12px; border-radius: 10px; border: 1px solid var(--border); background: var(--card); color: var(--fg); margin-right: 6px; }
+  footer .lang button.active { background: var(--inv-bg); color: var(--inv-fg); border-color: var(--inv-bg); }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<div id="ptr" class="ptr"></div>
+<div id="app">
+  <header>
+    <div>
+      <div class="h-title" id="tTitle"></div>
+      <div class="h-sub" id="tUpdated"></div>
+    </div>
+    <div class="h-actions">
+      <button id="btnTheme" class="rbtn" type="button" aria-label="Theme">🌙</button>
+      <button id="btnRefresh" class="rbtn" type="button" aria-label="Refresh">&#x21BB;</button>
+    </div>
+  </header>
+
+  <div id="banner" class="banner" hidden></div>
+  <section id="hero" class="hero idle"></section>
+  <section id="next" class="card" hidden></section>
+  <div id="days"></div>
+
+  <div class="legend" id="legend"></div>
+  <div class="settings">
+    <label><input type="checkbox" id="chkRemind"><span id="tRemind"></span></label>
+    <div class="tools" id="tools" hidden>
+      <div id="tExact"></div>
+      <button type="button" id="btnExact" hidden></button>
+      <button type="button" id="btnTest"></button>
+      <div id="tTest"></div>
+    </div>
+  </div>
+  <footer>
+    <div id="tSource"></div>
+    <div class="lang"><button type="button" data-lang="uk">Українська</button><button type="button" data-lang="ru">Русский</button></div>
+  </footer>
+</div>
+
+<script src="cordova.js"></script>
+<script src="js/logic.js"></script>
+<script>
+(function () {
+  'use strict';
+  var L = window.SvitloLogic;
+
+  /* ===== Настройки ===== */
+  // при предпросмотре через preview.js (http://localhost) запросы идут через локальный прокси
+  var API = (location.protocol === 'http:' && location.hostname === 'localhost') ? '' : 'https://off.energy.mk.ua';
+  var QUEUE_ID = 14;            // outage_queue_id очереди 1.1 (type 3)
+  var QUEUE_NAME = '1.1';
+  var REMIND_MIN = 15;          // за сколько минут напоминать об отключении
+  var POLL_MS = 5 * 60 * 1000;  // как часто проверять график
+  var DEFAULT_LANG = 'uk';      // язык по умолчанию: 'uk' или 'ru' (выбор в приложении запоминается)
+
+  var LS = { cache: 'svitlo.cache', fp: 'svitlo.fp', lang: 'svitlo.lang', remind: 'svitlo.remind', bat: 'svitlo.bat', banner: 'svitlo.banner', theme: 'svitlo.theme', done: 'svitlo.done' };
+
+  var I18N = {
+    ru: {
+      title: 'Свет · очередь {q}', updated: 'Обновлено в {t}', offlineNote: 'Нет связи — показаны сохранённые данные ({t})',
+      on: 'СВЕТ ЕСТЬ', off: 'СВЕТА НЕТ', maybe: 'ВОЗМОЖНО ОТКЛЮЧЕНИЕ',
+      until: 'До {t}', untilEnd: 'До конца суток (график на завтра ещё не опубликован)',
+      offUntil: 'Свет будет с {t}', offUntilEnd: 'Дальше график ещё не опубликован', maybeUntil: 'Возможно отключение до {t}',
+      left: 'Осталось {d}', thenOff: 'Потом: света не будет с {t}', thenMaybe: 'Потом: возможно отключение с {t}',
+      maybeHint: 'Жёлтая зона {a}–{b}: отключение возможно, но не гарантировано',
+      ptrPull: 'Потяните вниз, чтобы обновить', ptrRelease: 'Отпустите, чтобы обновить',
+      testBtn: 'Проверить уведомления', testSent: 'Тестовое уведомление придёт через 20 секунд. Приложение можно закрыть.',
+      testTitle: 'Тест напоминания', testText: 'Если вы это видите, напоминания работают',
+      exactOn: 'Точные напоминания: разрешены', exactOff: 'Точные напоминания выключены: уведомления могут опаздывать', exactBtn: 'Разрешить',
+      nextOff: 'Следующее отключение', nextOffVal: 'с {a} до {b} ({d})', nextOffNone: 'Ближайших отключений по графику нет',
+      today: 'Сегодня', tomorrow: 'Завтра',
+      noData: 'Нет данных на сегодня', loadFail: 'Не удалось загрузить график. Проверьте интернет.', retry: 'Обновить', loading: 'Загрузка…',
+      legOn: 'Свет есть', legMaybe: 'Возможно отключение', legOff: 'Света нет',
+      chTitle: 'График отключений изменён', newTitle: 'Опубликован новый график', noOff: 'отключений нет', maybeOnly: 'возможны отключения',
+      remTitle: 'Через {m} мин отключат свет', remText: 'С {a} до {b} ({d})',
+      onTitle: 'По графику свет включают', onText: 'Ожидается около {t}',
+      remindLabel: 'Напоминать за {m} мин до отключения', bgTitle: 'Свет ' + QUEUE_NAME, bgText: 'Слежу за графиком',
+      dismiss: 'Понятно', h: 'ч', m: 'мин',
+      source: 'Данные: off.energy.mk.ua (АТ «Миколаївобленерго»). Приложение неофициальное, график может меняться.'
+    },
+    uk: {
+      title: 'Світло · черга {q}', updated: 'Оновлено о {t}', offlineNote: 'Немає зв’язку — показано збережені дані ({t})',
+      on: 'СВІТЛО Є', off: 'СВІТЛА НЕМАЄ', maybe: 'МОЖЛИВЕ ВІДКЛЮЧЕННЯ',
+      until: 'До {t}', untilEnd: 'До кінця доби (графік на завтра ще не опубліковано)',
+      offUntil: 'Світло буде з {t}', offUntilEnd: 'Далі графік ще не опубліковано', maybeUntil: 'Можливе відключення до {t}',
+      left: 'Залишилось {d}', thenOff: 'Далі: світла не буде з {t}', thenMaybe: 'Далі: можливе відключення з {t}',
+      maybeHint: 'Жовта зона {a}–{b}: відключення можливе, але не гарантоване',
+      ptrPull: 'Потягніть вниз, щоб оновити', ptrRelease: 'Відпустіть, щоб оновити',
+      testBtn: 'Перевірити сповіщення', testSent: 'Тестове сповіщення прийде за 20 секунд. Застосунок можна закрити.',
+      testTitle: 'Тест нагадування', testText: 'Якщо ви це бачите, нагадування працюють',
+      exactOn: 'Точні нагадування: дозволено', exactOff: 'Точні нагадування вимкнені: сповіщення можуть запізнюватись', exactBtn: 'Дозволити',
+      nextOff: 'Наступне відключення', nextOffVal: 'з {a} до {b} ({d})', nextOffNone: 'Найближчих відключень за графіком немає',
+      today: 'Сьогодні', tomorrow: 'Завтра',
+      noData: 'Немає даних на сьогодні', loadFail: 'Не вдалося завантажити графік. Перевірте інтернет.', retry: 'Оновити', loading: 'Завантаження…',
+      legOn: 'Світло є', legMaybe: 'Можливе відключення', legOff: 'Світла немає',
+      chTitle: 'Графік відключень змінено', newTitle: 'Опубліковано новий графік', noOff: 'відключень немає', maybeOnly: 'можливі відключення',
+      remTitle: 'Через {m} хв відключать світло', remText: 'З {a} до {b} ({d})',
+      onTitle: 'За графіком світло вмикають', onText: 'Очікується близько {t}',
+      remindLabel: 'Нагадувати за {m} хв до відключення', bgTitle: 'Світло ' + QUEUE_NAME, bgText: 'Стежу за графіком',
+      dismiss: 'Зрозуміло', h: 'год', m: 'хв',
+      source: 'Дані: off.energy.mk.ua (АТ «Миколаївобленерго»). Застосунок неофіційний, графік може змінюватись.'
+    }
+  };
+
+  /* ===== Утилиты ===== */
+  function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+  function lsDel(k) { try { localStorage.removeItem(k); } catch (e) {} }
+  function lsGetJson(k) { try { return JSON.parse(lsGet(k)); } catch (e) { return null; } }
+
+  var lang = lsGet(LS.lang) || DEFAULT_LANG;
+  if (!I18N[lang]) lang = DEFAULT_LANG;
+  function T(k, vars) {
+    var s = (I18N[lang] || I18N.ru)[k] || '';
+    if (vars) Object.keys(vars).forEach(function (n) { s = s.split('{' + n + '}').join(vars[n]); });
+    return s;
+  }
+
+  var TZ = 'Europe/Kyiv';
+  try { new Intl.DateTimeFormat('en', { timeZone: TZ }); } catch (e) { TZ = 'Europe/Kiev'; }
+  function locale() { return lang === 'uk' ? 'uk-UA' : 'ru-RU'; }
+  var timeFmt = new Intl.DateTimeFormat('ru-RU', { timeZone: TZ, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+  var keyFmt = new Intl.DateTimeFormat('en-CA', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit' });
+  function fmt(ms) { return timeFmt.format(ms); }
+  function dayKey(ms) { return keyFmt.format(ms); }
+  function fmtDur(ms) {
+    var tot = Math.max(1, Math.round(ms / 60000)), h = Math.floor(tot / 60), m = tot % 60, p = [];
+    if (h) p.push(h + ' ' + T('h'));
+    if (m) p.push(m + ' ' + T('m'));
+    return p.join(' ');
+  }
+  function dayLabel(d, now) {
+    var k = dayKey(d.start + 3600000);
+    if (k === dayKey(now)) return T('today');
+    if (k === dayKey(now + 86400000)) return T('tomorrow');
+    var s = new Intl.DateTimeFormat(locale(), { timeZone: TZ, weekday: 'long', day: 'numeric', month: 'long' }).format(d.start + 3600000);
+    return s.charAt(0).toUpperCase() + s.slice(1);
+  }
+  function $(id) { return document.getElementById(id); }
+
+  /* ===== Сеть ===== */
+  function getJson(path) {
+    var url = API + path;
+    return new Promise(function (resolve, reject) {
+      var http = window.cordova && cordova.plugin && cordova.plugin.http;
+      if (http) {   // нативный запрос: не упирается в CORS
+        try { http.setRequestTimeout(20); } catch (e) {}
+        http.get(url, { _: String(Date.now()) }, { Accept: 'application/json' },
+          function (r) { try { resolve(JSON.parse(r.data)); } catch (e) { reject(e); } },
+          function (e) { reject(e); });
+      } else {
+        fetch(url + '?_=' + Date.now(), { cache: 'no-store' })
+          .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+          .then(resolve, reject);
+      }
+    });
+  }
+
+  /* ===== Уведомления ===== */
+  // Канал с высокой важностью: только такие уведомления Android показывает всплывающим окном
+  var CHANNEL = {
+    androidChannelId: 'svitlo_alerts', androidChannelName: 'Світло: відключення',
+    androidChannelDescription: 'Зміни графіка та нагадування про відключення',
+    androidChannelImportance: 4, androidChannelEnableVibration: true, androidChannelEnableLights: true
+  };
+  function withChannel(o) { for (var k in CHANNEL) o[k] = CHANNEL[k]; return o; }
+  function localPlugin() { return window.cordova && cordova.plugins && cordova.plugins.notification && cordova.plugins.notification.local; }
+  function notify(id, title, text) {
+    var n = localPlugin();
+    try {
+      if (n) n.schedule(withChannel({ id: id, title: title, text: text, foreground: true }));
+      else if (window.Notification && Notification.permission === 'granted') new Notification(title, { body: text });
+    } catch (e) {}
+  }
+  /* ===== Напоминания =====
+     Два пути: 1) системные будильники (работают, даже если приложение закрыто);
+     2) запасной: приложение само проверяет раз в 30 с и, если будильник не сработал, показывает уведомление. */
+  var LATE_MS = 90 * 1000, ON_GRACE_MS = 15 * 60 * 1000, lastSig = '';
+  function once(fn) { var d = false; return function () { if (d) return; d = true; fn.apply(null, arguments); }; }
+  function doneMap() { return lsGetJson(LS.done) || {}; }
+  function markDone(k) {
+    var m = doneMap(), now = Date.now();
+    m[k] = now;
+    Object.keys(m).forEach(function (x) { if (now - m[x] > 2 * 86400000) delete m[x]; });
+    lsSet(LS.done, JSON.stringify(m));
+  }
+  // События: «скоро отключат» (за REMIND_MIN мин до красной зоны) и «свет включают» (конец красной зоны)
+  function buildEvents(now) {
+    var tl = state.timeline, out = [];
+    tl.forEach(function (s, i) {
+      if (s.state !== 'off') return;
+      if (s.start > now) out.push({ kind: 'rem', key: 'rem:' + s.start, at: s.start - REMIND_MIN * 60000, until: s.start, seg: s });
+      if (i !== tl.length - 1 && s.end + ON_GRACE_MS > now) out.push({ kind: 'on', key: 'on:' + s.end, at: s.end, until: s.end + ON_GRACE_MS, seg: s });
+    });
+    out.forEach(function (ev) { ev.id = Math.floor(ev.at / 60000) * 2 + (ev.kind === 'on' ? 1 : 0); });
+    return out.slice(0, 20);
+  }
+  function eventMsg(ev, now) {
+    var s = ev.seg;
+    if (ev.kind === 'rem') {
+      var m = Math.max(1, Math.round((s.start - Math.max(now, ev.at)) / 60000));
+      return { title: T('remTitle', { m: m }), text: T('remText', { a: fmt(s.start), b: fmt(s.end), d: fmtDur(s.end - s.start) }) };
+    }
+    return { title: T('onTitle'), text: T('onText', { t: fmt(s.end) }) };
+  }
+  function scheduleReminders() {
+    var n = localPlugin();
+    if (!n || !state.loaded) return;
+    var now = Date.now();
+    var evs = lsGet(LS.remind) === '0' ? [] : buildEvents(now).filter(function (ev) { return ev.at > now + 5000; });
+    var list = evs.map(function (ev) {
+      var m = eventMsg(ev, ev.at);
+      return withChannel({ id: ev.id, title: m.title, text: m.text, foreground: true, data: { key: ev.key }, trigger: { at: new Date(ev.at) } });
+    });
+    var sig = lang + '|' + REMIND_MIN + '|' + list.map(function (o) { return o.id; }).join(',');
+    if (sig === lastSig) return;
+    lastSig = sig;
+    var keep = {};
+    list.forEach(function (o) { keep[o.id] = 1; });
+    var go = once(function () { if (list.length) { try { n.schedule(list); } catch (e) {} } });
+    try {
+      n.getScheduledIds(function (ids) {
+        var stale = (ids || []).filter(function (x) { return x !== 99 && !keep[x]; });   // 99 — тестовое
+        if (stale.length) n.cancel(stale, go); else go();
+      });
+    } catch (e) { go(); }
+    setTimeout(go, 2500);
+  }
+  function checkDue() {
+    if (!state.loaded || lsGet(LS.remind) === '0') return;
+    var n = localPlugin(), now = Date.now(), done = doneMap();
+    buildEvents(now).forEach(function (ev) {
+      if (done[ev.key] || now < ev.at + LATE_MS || now >= ev.until) return;
+      markDone(ev.key);
+      var show = function () { var m = eventMsg(ev, now); notify(ev.id, m.title, m.text); };
+      if (n && n.isTriggered) { try { n.isTriggered(ev.id, function (shown) { if (!shown) show(); }); } catch (e) { show(); } }
+      else show();
+    });
+  }
+  function testReminder() {
+    var n = localPlugin();
+    if (!n) return;
+    try {
+      n.schedule(withChannel({ id: 99, title: T('testTitle'), text: T('testText'), foreground: true, trigger: { at: new Date(Date.now() + 20000) } }));
+      $('tTest').textContent = T('testSent');
+    } catch (e) {}
+  }
+  function refreshExactStatus() {
+    var n = localPlugin();
+    if (!n || !n.canScheduleExactAlarms) return;
+    try {
+      n.canScheduleExactAlarms(function (ok) {
+        $('tExact').textContent = ok ? T('exactOn') : T('exactOff');
+        $('btnExact').hidden = !!ok;
+      });
+    } catch (e) {}
+  }
+
+  /* ===== Данные ===== */
+  var state = { days: [], timeline: [], fetchedAt: 0, offline: false, failed: false, loaded: false };
+
+  function offSummary(d) {
+    var segs = L.segmentsOfDay(d);
+    var offs = segs.filter(function (s) { return s.state === 'off'; })
+      .map(function (s) { return fmt(s.start) + '–' + fmt(s.end); });
+    if (offs.length) return offs.join(', ');
+    return segs.some(function (s) { return s.state === 'maybe'; }) ? T('maybeOnly') : T('noOff');
+  }
+
+  function setBanner(title, text) {
+    lsSet(LS.banner, JSON.stringify({ title: title, text: text, t: Date.now() }));
+    renderBanner();
+  }
+  function renderBanner() {
+    var b = lsGetJson(LS.banner), box = $('banner');
+    if (!b || Date.now() - b.t > 24 * 3600000) { box.hidden = true; return; }
+    box.innerHTML = '';
+    var t = document.createElement('b'); t.textContent = b.title;
+    var p = document.createElement('div'); p.textContent = b.text;
+    var btn = document.createElement('button'); btn.type = 'button'; btn.textContent = T('dismiss');
+    btn.onclick = function () { lsDel(LS.banner); box.hidden = true; };
+    box.appendChild(t); box.appendChild(p); box.appendChild(btn);
+    box.hidden = false;
+  }
+
+  function checkChanges() {
+    var now = Date.now(), cur = L.fingerprint(state.days, now), prev = lsGetJson(LS.fp);
+    lsSet(LS.fp, JSON.stringify(cur));
+    if (!prev) return;                       // первый запуск — просто запоминаем
+    var ch = L.diffFingerprints(prev, cur);
+    if (!ch.length) return;
+    var lines = ch.map(function (c) {
+      var d = state.days.filter(function (x) { return x.start === c.dayStart; })[0];
+      return dayLabel(d, now) + ': ' + offSummary(d);
+    });
+    var title = ch.some(function (c) { return c.kind === 'changed'; }) ? T('chTitle') : T('newTitle');
+    var text = lines.join('\n');
+    setBanner(title, text);
+    notify(1, title, text);
+  }
+
+  function applyData(schedules, fresh) {
+    state.days = L.buildDays(schedules, QUEUE_ID);
+    state.timeline = L.buildTimeline(state.days);
+    state.loaded = true;
+    if (fresh) { checkChanges(); scheduleReminders(); checkDue(); }
+    render();
+  }
+
+  var busy = false;
+  function refresh() {
+    if (busy) return Promise.resolve();
+    busy = true;
+    $('btnRefresh').classList.add('spin');
+    return getJson('/api/v2/schedule/active').then(function (data) {
+      if (!Array.isArray(data)) throw new Error('bad data');
+      state.fetchedAt = Date.now(); state.offline = false; state.failed = false;
+      lsSet(LS.cache, JSON.stringify({ t: state.fetchedAt, data: data }));
+      applyData(data, true);
+    }).catch(function () {
+      var c = lsGetJson(LS.cache);
+      if (c && c.data) { state.fetchedAt = c.t; state.offline = true; state.failed = false; applyData(c.data, false); }
+      else { state.failed = true; render(); }
+    }).then(function () { busy = false; $('btnRefresh').classList.remove('spin'); });
+  }
+
+  /* ===== Отрисовка ===== */
+  function render() {
+    var now = Date.now();
+    $('tTitle').textContent = T('title', { q: QUEUE_NAME });
+    var upd = $('tUpdated');
+    if (state.fetchedAt) {
+      upd.textContent = state.offline ? T('offlineNote', { t: fmt(state.fetchedAt) }) : T('updated', { t: fmt(state.fetchedAt) });
+      upd.className = 'h-sub' + (state.offline ? ' warn' : '');
+    } else { upd.textContent = state.failed ? '' : T('loading'); upd.className = 'h-sub'; }
+
+    var hero = $('hero'), next = $('next'), daysBox = $('days');
+    var cur = state.loaded ? L.lightInfo(state.timeline, now) : null;
+
+    if (!cur) {
+      hero.className = 'hero idle';
+      hero.innerHTML = '';
+      var msg = document.createElement('div'); msg.className = 'hero-line';
+      msg.textContent = state.failed ? T('loadFail') : (state.loaded ? T('noData') : T('loading'));
+      hero.appendChild(msg);
+      if (state.failed || state.loaded) {
+        var rb = document.createElement('button'); rb.type = 'button'; rb.textContent = T('retry'); rb.onclick = refresh;
+        hero.appendChild(rb);
+      }
+      next.hidden = true; daysBox.innerHTML = '';
+      return;
+    }
+
+    var icon = cur.state === 'on' ? '💡' : '🔌';
+    var line;
+    if (cur.state === 'on') line = cur.endOfData ? T('untilEnd') : T('until', { t: fmt(cur.until) });
+    else line = cur.endOfData ? T('offUntilEnd') : T('offUntil', { t: fmt(cur.until) });
+    var then = '';
+    if (cur.state === 'on' && cur.next && cur.next.state === 'off') then = T('thenOff', { t: fmt(cur.next.start) });
+    var hint = (cur.state === 'on' && cur.maybe) ? T('maybeHint', { a: fmt(cur.maybe.start), b: fmt(cur.maybe.end) }) : '';
+    hero.className = 'hero ' + cur.state;
+    hero.innerHTML = '';
+    [['hero-icon', icon], ['hero-main', T(cur.state)], ['hero-line', line],
+     ['hero-sub', cur.endOfData ? '' : T('left', { d: fmtDur(cur.until - now) })], ['hero-sub', then], ['hero-hint', hint]].forEach(function (p) {
+      if (!p[1]) return;
+      var d = document.createElement('div'); d.className = p[0]; d.textContent = p[1]; hero.appendChild(d);
+    });
+
+    var no = L.nextOff(state.timeline, now);
+    next.hidden = false;
+    next.innerHTML = '';
+    var k = document.createElement('div'); k.className = 'k'; k.textContent = T('nextOff');
+    var v = document.createElement('div'); v.className = 'v';
+    if (no) {
+      var dd = state.days.filter(function (d) { return no.start >= d.start && no.start < d.end; })[0];
+      var pre = dd && dayKey(dd.start + 3600000) !== dayKey(now) ? dayLabel(dd, now).toLowerCase() + ' ' : '';
+      v.textContent = pre + T('nextOffVal', { a: fmt(no.start), b: fmt(no.end), d: fmtDur(no.end - no.start) });
+    } else v.textContent = T('nextOffNone');
+    next.appendChild(k); next.appendChild(v);
+
+    daysBox.innerHTML = '';
+    state.days.filter(function (d) { return d.end > now; }).forEach(function (d) {
+      var h = document.createElement('div'); h.className = 'day-title'; h.textContent = dayLabel(d, now);
+      var strip = document.createElement('div'); strip.className = 'strip';
+      d.slots.forEach(function (s) { var i = document.createElement('i'); i.className = s; strip.appendChild(i); });
+      if (now >= d.start && now < d.end) {
+        var m = document.createElement('div'); m.className = 'now';
+        m.style.left = ((now - d.start) / (d.end - d.start) * 100) + '%'; strip.appendChild(m);
+      }
+      daysBox.appendChild(h); daysBox.appendChild(strip);
+      L.segmentsOfDay(d).forEach(function (s) {
+        var r = document.createElement('div'); r.className = 'row ' + s.state + (s.end <= now ? ' past' : '');
+        var t = document.createElement('div'); t.className = 't'; t.textContent = fmt(s.start) + ' – ' + fmt(s.end);
+        var l = document.createElement('div'); l.className = 'l'; l.textContent = T(s.state === 'on' ? 'legOn' : s.state === 'off' ? 'legOff' : 'legMaybe');
+        var du = document.createElement('div'); du.className = 'd'; du.textContent = fmtDur(s.end - s.start);
+        l.appendChild(du); r.appendChild(t); r.appendChild(l); daysBox.appendChild(r);
+      });
+    });
+  }
+
+  function renderStatic() {
+    $('legend').innerHTML = '<span class="on">' + T('legOn') + '</span><span class="maybe">' + T('legMaybe') + '</span><span class="off">' + T('legOff') + '</span>';
+    $('tRemind').textContent = T('remindLabel', { m: REMIND_MIN });
+    $('tSource').textContent = T('source');
+    $('btnTest').textContent = T('testBtn');
+    $('btnExact').textContent = T('exactBtn');
+    refreshExactStatus();
+    document.documentElement.lang = lang;
+    Array.prototype.forEach.call(document.querySelectorAll('[data-lang]'), function (b) {
+      b.classList.toggle('active', b.getAttribute('data-lang') === lang);
+    });
+    renderBanner();
+    render();
+  }
+
+  /* ===== Запуск ===== */
+  function setupBackground() {
+    var bm = window.cordova && cordova.plugins && cordova.plugins.backgroundMode;
+    if (!bm) return;
+    try {
+      bm.setDefaults({ title: T('bgTitle'), text: T('bgText'), hidden: false, silent: false });
+      bm.on('activate', function () { try { bm.disableWebViewOptimizations(); } catch (e) {} });
+      bm.enable();
+      if (!lsGet(LS.bat)) { lsSet(LS.bat, '1'); bm.disableBatteryOptimizations(); }
+    } catch (e) {}
+  }
+
+  var theme = lsGet(LS.theme) === 'dark' ? 'dark' : 'light';   // по умолчанию светлая
+  // Цвет строки состояния Android (и светлые/тёмные значки в ней) — через встроенный SystemBarPlugin cordova-android 15
+  function applyStatusBar() {
+    try {
+      if (window.cordova && cordova.exec) {
+        var c = theme === 'dark' ? [18, 18, 20, 1] : [242, 243, 245, 1];   // = --bg в каждой теме
+        cordova.exec(function () {}, function () {}, 'SystemBarPlugin', 'setStatusBarBackgroundColor', c);
+      }
+    } catch (e) {}
+  }
+  function applyTheme() {
+    document.documentElement.setAttribute('data-theme', theme);
+    $('btnTheme').textContent = theme === 'dark' ? '☀️' : '🌙';
+    applyStatusBar();
+  }
+
+  // Жест «потянуть вниз, чтобы обновить» (работает, когда страница прокручена к самому верху)
+  function setupPullToRefresh() {
+    var ptr = $('ptr'), app = $('app'), startY = null, pull = 0, GO = 45;
+    function reset() {
+      startY = null; pull = 0;
+      app.style.transition = 'transform .2s'; app.style.transform = '';
+      ptr.style.transition = 'transform .2s, opacity .2s'; ptr.style.transform = 'translateY(-56px)'; ptr.style.opacity = '0';
+      setTimeout(function () { if (startY === null) ptr.style.visibility = 'hidden'; }, 250);
+    }
+    document.addEventListener('touchstart', function (e) {
+      var top = window.pageYOffset || document.documentElement.scrollTop || 0;
+      if (top <= 0 && e.touches.length === 1) {
+        startY = e.touches[0].clientY; pull = 0;
+        app.style.transition = 'none'; ptr.style.transition = 'none';
+      } else startY = null;
+    }, { passive: true });
+    document.addEventListener('touchmove', function (e) {
+      if (startY === null) return;
+      var dy = e.touches[0].clientY - startY;
+      if (dy <= 0) { pull = 0; return; }
+      pull = Math.min(dy * 0.5, 110);
+      e.preventDefault();
+      app.style.transform = 'translateY(' + pull + 'px)';
+      ptr.style.transform = 'translateY(' + (pull - 56) + 'px)';
+      ptr.style.visibility = 'visible'; ptr.style.opacity = String(Math.min(pull / GO, 1));
+      ptr.textContent = pull >= GO ? T('ptrRelease') : T('ptrPull');
+    }, { passive: false });
+    document.addEventListener('touchend', function () {
+      if (startY === null) return;
+      var go = pull >= GO;
+      reset();
+      if (go) refresh();
+    }, { passive: true });
+    document.addEventListener('touchcancel', function () { if (startY !== null) reset(); }, { passive: true });
+  }
+
+  function tick() { render(); checkDue(); }
+
+  function start() {
+    applyTheme();
+    setupPullToRefresh();
+    $('btnTheme').onclick = function () { theme = theme === 'dark' ? 'light' : 'dark'; lsSet(LS.theme, theme); applyTheme(); };
+    $('btnRefresh').onclick = refresh;
+    $('chkRemind').checked = lsGet(LS.remind) !== '0';
+    $('chkRemind').onchange = function () { lsSet(LS.remind, this.checked ? '1' : '0'); scheduleReminders(); };
+    Array.prototype.forEach.call(document.querySelectorAll('[data-lang]'), function (b) {
+      b.onclick = function () { lang = b.getAttribute('data-lang'); lsSet(LS.lang, lang); renderStatic(); scheduleReminders(); };
+    });
+    var n = localPlugin();
+    $('tools').hidden = !n;
+    if (n) {
+      $('btnTest').onclick = testReminder;
+      $('btnExact').onclick = function () { try { n.openAlarmSettings(); } catch (e) {} };
+      // системный будильник сработал, приложение это увидело: запасной путь не нужен
+      if (n.on) n.on('trigger', function (nt) {
+        var d = nt && nt.data; if (typeof d === 'string') { try { d = JSON.parse(d); } catch (e) { d = null; } }
+        if (d && d.key) markDone(d.key);
+      });
+    }
+    if (n && n.createChannel) { try { n.createChannel(withChannel({}), function () {}); } catch (e) {} }
+    if (n && n.requestPermission) { try { n.requestPermission(function () {}); } catch (e) {} }
+    else if (window.Notification && Notification.permission === 'default') { try { Notification.requestPermission(); } catch (e) {} }
+    setupBackground();
+
+    renderStatic();
+    var c = lsGetJson(LS.cache);                       // сразу показываем сохранённое, пока грузится новое
+    if (c && c.data) { state.fetchedAt = c.t; applyData(c.data, false); }
+    refresh();
+    setInterval(refresh, POLL_MS);
+    setInterval(tick, 30000);                        // «осталось…» тикает без сети
+    document.addEventListener('resume', function () { refresh(); refreshExactStatus(); }, false);
+    document.addEventListener('visibilitychange', function () { if (!document.hidden) refresh(); });
+  }
+
+  if (typeof cordova !== 'undefined') document.addEventListener('deviceready', start, false);
+  else window.addEventListener('load', start);
+})();
+</script>
+</body>
+</html>

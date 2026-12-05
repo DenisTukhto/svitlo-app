@@ -1,0 +1,11 @@
+node_modules/
+platforms/
+plugins/
+*.apk
+*.aab
+
+# подпись и пароли от неё
+*.jks
+*.keystore
+build.json
+secrets*

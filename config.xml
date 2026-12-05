@@ -1,0 +1,50 @@
+<?xml version='1.0' encoding='utf-8'?>
+<widget id="ua.mk.svitlo" version="1.0.0"
+        xmlns="http://www.w3.org/ns/widgets"
+        xmlns:android="http://schemas.android.com/apk/res/android"
+        xmlns:cdv="http://cordova.apache.org/ns/1.0">
+    <name>Графік відключень</name>
+    <description>Графік відключень світла (черга 1.1, Миколаївобленерго)</description>
+    <author email="you@example.com">Svitlo</author>
+
+    <content src="index.html" />
+
+    <access origin="https://off.energy.mk.ua/*" />
+    <allow-navigation href="https://off.energy.mk.ua/*" />
+    <allow-intent href="https://*/*" />
+
+    <preference name="Orientation" value="portrait" />
+    <preference name="DisallowOverscroll" value="true" />
+    <preference name="BackgroundColor" value="#fff2f3f5" />
+
+    <platform name="android">
+        <preference name="android-minSdkVersion" value="24" />
+        <preference name="AndroidXEnabled" value="true" />
+
+        <!-- Иконка приложения (адаптивная + запасная для старых Android) -->
+        <icon density="mdpi" src="res/icon/android/mdpi-legacy.png" foreground="res/icon/android/mdpi-foreground.png" background="res/icon/android/mdpi-background.png" />
+        <icon density="hdpi" src="res/icon/android/hdpi-legacy.png" foreground="res/icon/android/hdpi-foreground.png" background="res/icon/android/hdpi-background.png" />
+        <icon density="xhdpi" src="res/icon/android/xhdpi-legacy.png" foreground="res/icon/android/xhdpi-foreground.png" background="res/icon/android/xhdpi-background.png" />
+        <icon density="xxhdpi" src="res/icon/android/xxhdpi-legacy.png" foreground="res/icon/android/xxhdpi-foreground.png" background="res/icon/android/xxhdpi-background.png" />
+        <icon density="xxxhdpi" src="res/icon/android/xxxhdpi-legacy.png" foreground="res/icon/android/xxxhdpi-foreground.png" background="res/icon/android/xxxhdpi-background.png" />
+
+        <!-- Экран запуска: своя иконка на тёмном фоне вместо логотипа Cordova -->
+        <preference name="AndroidWindowSplashScreenAnimatedIcon" value="res/icon/android/splash.png" />
+        <preference name="AndroidWindowSplashScreenBackground" value="#0E1118" />
+
+        <hook type="after_prepare" src="hooks/patch-bgmode.js" />
+
+
+        <config-file target="AndroidManifest.xml" parent="/manifest">
+            <uses-permission android:name="android.permission.INTERNET" />
+            <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+            <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
+            <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
+            <uses-permission android:name="android.permission.WAKE_LOCK" />
+            <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+            <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+            <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
+            <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+        </config-file>
+    </platform>
+</widget>
